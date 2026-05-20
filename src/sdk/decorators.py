@@ -1,8 +1,16 @@
 """SDK decorators for agent definitions."""
 
-import functools
 import asyncio
-from typing import Any, Callable, Dict, Optional
+import functools
+import re
+from typing import Callable, Optional
+
+
+_SEMVER_PATTERN = re.compile(
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+    r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+)
 
 
 def task(name: Optional[str] = None, retries: int = 0, timeout: int = 300):
@@ -31,6 +39,12 @@ def task(name: Optional[str] = None, retries: int = 0, timeout: int = 300):
 
 def agent(name: str, version: str = "1.0.0", description: str = ""):
     """Decorator for marking a class as an agent definition."""
+    if not isinstance(version, str) or not _SEMVER_PATTERN.match(version):
+        raise ValueError(
+            "Invalid version format. Use MAJOR.MINOR.PATCH"
+            " with optional prerelease/build metadata."
+        )
+
     def decorator(cls: type) -> type:
         cls.__agent_config__ = {
             "name": name,
